@@ -1,6 +1,7 @@
 # The Ink Train Cabin — Escape Room
 
-![make.fun](https://make.fun/badge/best-escape-room-game-20261221-1600.svg)
+![make.fun rank](https://make.fun/badge/best-escape-room-game-20261221-1600/ghjknmd/https-github.com-new/rank.svg)
+![make.fun reward](https://make.fun/badge/best-escape-room-game-20261221-1600/ghjknmd/https-github.com-new/reward.svg)
 
 Entered in [make.fun](https://make.fun/bounty/best-escape-room-game-20261221-1600).
 

@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090f19">
+<title>The Ink Train Cabin</title>
+<style>
+:root{--ink:#080e18;--navy:#111e2d;--gold:#d5b778;--pale:#f0dfb8;--muted:#83929f;--line:rgba(213,183,120,.23)}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{background:var(--ink);color:var(--pale);font-family:Georgia,'Times New Roman',serif}
+button{font:inherit}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--pale);outline-offset:5px}
+button{color:inherit;cursor:pointer}
+button:disabled{cursor:default}
+.app{height:100%;height:100dvh;display:grid;grid-template-rows:86px minmax(0,1fr) 132px;max-width:1500px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:15px 34px;border-bottom:1px solid var(--line);gap:18px}
+.eyebrow{font:10px/1.5 Arial,sans-serif;letter-spacing:3px;color:var(--gold);text-transform:uppercase}
+h1{font-size:25px;font-weight:normal;letter-spacing:1.5px;margin:3px 0 0}
+.header-right{display:flex;gap:26px;align-items:center}
+.journey{display:flex;gap:17px}
+.step{display:flex;align-items:center;gap:7px;font:10px Arial,sans-serif;letter-spacing:1.4px;color:#697582;text-transform:uppercase;white-space:nowrap}
+.step i{width:21px;height:21px;display:grid;place-items:center;border:1px solid #35404c;border-radius:50%;font:11px Georgia,serif;font-style:normal}
+.step.active{color:var(--gold)}
+.step.active i{border-color:var(--gold);box-shadow:0 0 14px #d5b77816}
+.step.done{color:#b4bfaf}
+.step.done i{color:#b4bfaf;border-color:#718472}
+.time-block{border-left:1px solid var(--line);padding-left:22px}
+.timer{font-size:23px;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.sound{background:none;border:1px solid var(--line);border-radius:50%;width:34px;height:34px;font:16px Arial,sans-serif;color:var(--gold)}
+main{min-height:0;position:relative;padding:12px 24px}
+.stage{position:relative;height:100%;width:100%;overflow:hidden;border:1px solid var(--line);background:#090f18;box-shadow:0 14px 65px #0007}
+.scene{width:100%;height:100%;display:block}
+.hotspot{cursor:pointer;outline:none}
+.hit-outline{opacity:0;transition:opacity .2s;stroke:#e5c98d;stroke-width:1.5;fill:#d5b77808;stroke-dasharray:5 5;pointer-events:none}
+.hotspot:hover .hit-outline,.hotspot:focus-visible .hit-outline{opacity:.7}
+.hotspot:hover .reactive,.hotspot:focus-visible .reactive{filter:brightness(1.25)}
+.rain{animation:rain 1.6s linear infinite}
+.rain.slow{animation-duration:2.4s;animation-delay:-1s}
+@keyframes rain{from{transform:translate(0,-35px)}to{transform:translate(-15px,35px)}}
+.sea-line{animation:sea 9s ease-in-out infinite alternate}
+@keyframes sea{to{transform:translateX(24px)}}
+.lamp-glow{animation:flicker 5s ease-in-out infinite}
+@keyframes flicker{0%,100%{opacity:.75}48%{opacity:.55}50%{opacity:.7}53%{opacity:.6}70%{opacity:.85}}
+.key-glint{animation:glint 3.5s ease-in-out infinite}
+@keyframes glint{0%,70%,100%{opacity:.25}82%{opacity:1}}
+.hint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);padding:9px 18px;max-width:90%;width:max-content;text-align:center;background:#07101bd9;border:1px solid #c3a56824;border-radius:2px;font-size:12px;letter-spacing:.3px;color:#c6c3b9;pointer-events:none;transition:color .2s}
+.hint.lit{color:var(--pale);border-color:#c3a56870}
+.location{position:absolute;top:17px;left:20px;pointer-events:none;font:9px Arial,sans-serif;letter-spacing:2px;color:#85949b}
+footer{display:grid;grid-template-columns:minmax(300px,.9fr) minmax(300px,1.1fr);gap:30px;padding:12px 34px 18px;border-top:1px solid var(--line)}
+.label{font:9px/1.5 Arial,sans-serif;letter-spacing:2.2px;text-transform:uppercase;color:var(--gold);margin-bottom:7px}
+.inventory{display:flex;align-items:center;gap:9px;height:65px}
+.empty-inventory{font-size:13px;font-style:italic;color:#77818a}
+.item{height:59px;min-width:132px;border:1px solid #8e795344;background:#111c28;display:flex;align-items:center;gap:10px;padding:8px 13px;text-align:left;transition:.2s}
+.item:hover{background:#1a2938;border-color:#ad945d}
+.item.selected{border-color:var(--gold);background:#2a2a26;box-shadow:inset 0 0 18px #d5b77810}
+.item svg{width:32px;height:32px;flex-shrink:0}
+.item .name{font-size:12px;display:block}
+.item small{display:block;color:#8d9a9e;font:9px Arial,sans-serif;margin-top:4px;letter-spacing:.5px}
+.item.used{opacity:.45}
+.log{height:68px;overflow:auto;scrollbar-width:thin;scrollbar-color:#665b43 transparent}
+.log p{margin:0 0 6px;font-size:12px;line-height:1.45;color:#a5afb4}
+.log p:first-child{color:#dfd3b8}
+.log time{font:9px monospace;color:#6b7e8c;margin-right:9px}
+.scrim{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:#030914a6;backdrop-filter:blur(4px);z-index:4}
+[hidden]{display:none!important}
+.panel{width:min(410px,100%);max-height:100%;overflow:auto;position:relative;background:linear-gradient(145deg,#182534,#0c1623);border:1px solid #8b764d;box-shadow:0 20px 100px #000b,inset 0 0 0 5px #0c1520;padding:29px 30px 26px;text-align:center;animation:panel-in .25s ease-out}
+@keyframes panel-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.close{position:absolute;right:12px;top:10px;border:0;background:none;font:23px Arial,sans-serif;color:#a69b83;width:28px;height:28px}
+.panel h2{font-size:27px;font-weight:normal;margin:10px 0 11px}
+.panel p{font-size:13px;line-height:1.7;color:#b1bcc0;margin:10px 0 16px}
+.panel .divider{width:45px;height:1px;background:var(--gold);margin:18px auto}
+.action{background:#d0b276;color:#111b25;border:1px solid #ead4a2;padding:12px 22px;font:10px Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;transition:.2s}
+.action:hover{background:#efdbab}
+.note-paper{background:#c7b68c;color:#242a2d;padding:24px 18px;transform:rotate(-2deg);box-shadow:3px 6px 10px #0006;margin:20px 5px 25px;border:1px solid #e1cfa2}
+.note-paper .note-title{font:10px Arial,sans-serif;letter-spacing:2px;border-bottom:1px solid #43443866;padding-bottom:12px;margin-bottom:17px}
+.note-paper p{color:#303b3f;font-size:17px;line-height:1.6;margin:0}
+.note-paper small{font:10px/1.8 Arial,sans-serif;display:block;margin-top:18px;letter-spacing:1px}
+.dials{display:flex;justify-content:center;gap:9px;margin:24px 0 21px}
+.dial{width:60px;border:1px solid #89734b;background:#060e17;box-shadow:inset 0 2px 12px #000}
+.dial button{display:block;width:100%;height:30px;background:#26303a;border:0;color:#c9b47f;font-size:15px}
+.dial button:hover{background:#3b4246}
+.dial output{height:59px;display:grid;place-items:center;font-size:36px;color:#ead5a4;background:linear-gradient(#080e16,#1b2631 45%,#0c1520);font-variant-numeric:tabular-nums;text-shadow:0 2px 2px #000}
+.feedback{min-height:18px;font:11px Arial,sans-serif;color:#d2b575;margin-top:14px}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.valve-panel{width:min(420px,100%);padding-top:22px}
+.valve-panel h2{margin-bottom:5px}
+.valve-panel p{margin:4px 0 8px}
+.wheel{display:block;width:min(265px,100%);max-height:34vh;margin:5px auto;overflow:visible}
+.ring{cursor:pointer;outline:none}
+.ring .ring-edge{transition:stroke .2s}
+.ring:hover .ring-edge,.ring:focus-visible .ring-edge{stroke:#e2c98d}
+.ring .rotor{transition:transform .35s cubic-bezier(.2,.7,.3,1)}
+.ring.aligned .channel{stroke:#f4e3ad;filter:drop-shadow(0 0 3px #e3d390)}
+.ring-target{pointer-events:none}
+.ring-button{background:transparent;border:1px solid #726346;color:#cdb37b;padding:7px 10px;font:10px Arial,sans-serif;letter-spacing:.5px}
+.ring-button:hover{background:#d5b77820}
+.ring-controls{display:flex;justify-content:center;gap:7px}
+.wheel-help{font:10px/1.7 Arial,sans-serif;color:#93a0a7;margin:12px 0 0}
+.win{position:absolute;inset:0;z-index:8;background:radial-gradient(ellipse at 50% 35%,#22384aef,#080f19fa 75%);display:flex;justify-content:center;align-items:center;text-align:center;padding:24px;overflow:auto}
+.win-content{max-width:470px;animation:panel-in .9s}
+.win-emblem{width:100px;height:84px;margin:auto auto 16px}
+.win h2{font-size:43px;letter-spacing:1px;font-weight:normal;margin:10px 0 17px}
+.win p{color:#adb9be;line-height:1.8;font-size:14px}
+.win .final-time{font-size:37px;letter-spacing:5px;color:var(--gold);margin:8px 0 25px;font-variant-numeric:tabular-nums}
+.win .label{margin-top:25px}
+.win .action{margin-top:10px}
+@media(max-width:800px){
+header{padding:12px 18px}.header-right{gap:14px}.journey{gap:9px}.step span{display:none}.time-block{padding-left:12px}h1{font-size:21px}.eyebrow{font-size:8px;letter-spacing:2px}
+main{padding:8px 10px}footer{padding:11px 18px;gap:18px;grid-template-columns:1fr 1fr}.item{min-width:105px;padding:7px;gap:5px}.item svg{width:25px}.item .name{font-size:11px}.location{top:11px;left:12px}
+}
+@media(max-width:540px){
+.app{grid-template-rows:73px minmax(0,1fr) 162px}.journey{display:none}.sound{width:29px;height:29px}h1{font-size:18px;letter-spacing:.5px}.timer{font-size:19px}.header-right{gap:10px}header{padding:10px 14px}
+footer{grid-template-columns:1fr;grid-template-rows:75px 46px;gap:0;padding:9px 14px}.inventory{height:53px}.item{height:49px;min-width:125px}.label{margin-bottom:4px}.journal .label{display:none}.log{height:44px}.log p{font-size:11px}
+.hint{font-size:10px;bottom:10px;padding:7px 11px}.location{font-size:8px;letter-spacing:1px}.panel{padding:25px 20px 20px}.panel h2{font-size:24px}.wheel{max-height:30vh}.win h2{font-size:34px}
+}
+@media(max-height:630px) and (min-width:650px){
+.app{grid-template-rows:65px minmax(0,1fr) 105px}header{padding-top:8px;padding-bottom:8px}h1{font-size:21px}footer{padding-top:8px;padding-bottom:8px}.inventory{height:55px}.log{height:55px}.panel{padding:17px 24px}.panel h2{font-size:22px;margin:5px 0}.panel p{font-size:12px;margin:5px 0 10px}.dials{margin:13px 0}.dial output{height:44px}.dial button{height:24px}.wheel{max-height:30vh}.note-paper{margin:12px 5px;padding:15px}.win-emblem{height:48px;margin-bottom:5px}.win h2{margin:5px}.win .label{margin-top:12px}.win .final-time{margin-bottom:10px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div><div class="eyebrow">An escape in three movements</div><h1>The Ink Train Cabin</h1></div>
+  <div class="header-right">
+    <div class="journey" aria-label="Escape progress">
+      <div class="step active" id="step0"><i>1</i><span>Brass</span></div>
+      <div class="step" id="step1"><i>2</i><span>Numbers</span></div>
+      <div class="step" id="step2"><i>3</i><span>Pressure</span></div>
+    </div>
+    <div class="time-block"><div class="eyebrow" style="font-size:8px;letter-spacing:2px">Time aboard</div><div class="timer" id="timer">00:00</div></div>
+    <button class="sound" id="sound" aria-label="Enable sound" aria-pressed="false" title="Sound off">♪</button>
+  </div>
+</header>
+
+<main>
+<div class="stage" id="stage">
+  <div class="location">CABIN 07 &nbsp; / &nbsp; SOMEWHERE ABOVE THE SEA</div>
+  <svg class="scene" viewBox="0 0 1200 660" xmlns="http://www.w3.org/2000/svg" aria-label="A vintage train cabin at night. A coat hangs on the left, a window overlooks the sea, a departure board hangs above a cabinet, and a locked door is on the right.">
+  <defs>
+    <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#101b2b"/><stop offset=".6" stop-color="#1b2b39"/><stop offset="1" stop-color="#0b1420"/></linearGradient>
+    <linearGradient id="floor" x2=".3" y2="1"><stop stop-color="#1b222a"/><stop offset="1" stop-color="#070e18"/></linearGradient>
+    <linearGradient id="wood" x2="1" y2=".2"><stop stop-color="#101b27"/><stop offset=".5" stop-color="#25303a"/><stop offset="1" stop-color="#111b27"/></linearGradient>
+    <linearGradient id="doorwood" x2="1" y2="0"><stop stop-color="#131e2a"/><stop offset=".5" stop-color="#26313a"/><stop offset="1" stop-color="#111d29"/></linearGradient>
+    <linearGradient id="brass" x2="1" y2="1"><stop stop-color="#7a6741"/><stop offset=".4" stop-color="#d1b777"/><stop offset=".6" stop-color="#9b8352"/><stop offset="1" stop-color="#584a32"/></linearGradient>
+    <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#0a1729"/><stop offset=".6" stop-color="#263d4c"/><stop offset="1" stop-color="#0e2637"/></linearGradient>
+    <linearGradient id="coat" x2="1" y2=".5"><stop stop-color="#0a101b"/><stop offset=".5" stop-color="#26313b"/><stop offset="1" stop-color="#111b28"/></linearGradient>
+    <radialGradient id="light"><stop stop-color="#ecd39b" stop-opacity=".2"/><stop offset="1" stop-color="#d5b778" stop-opacity="0"/></radialGradient>
+    <radialGradient id="vignette"><stop offset=".35" stop-color="#030810" stop-opacity="0"/><stop offset="1" stop-color="#030810" stop-opacity=".7"/></radialGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+    <filter id="blur"><feGaussianBlur stdDeviation="10"/></filter>
+    <clipPath id="windowClip"><rect x="203" y="142" width="397" height="232" rx="52"/></clipPath>
+    <pattern id="wallpaper" width="46" height="66" patternUnits="userSpaceOnUse">
+      <path d="M23 5Q41 22 23 38Q5 22 23 5M23 38V66" fill="none" stroke="#9ca190" stroke-width=".7" opacity=".08"/>
+      <circle cx="23" cy="22" r="3" fill="#c1b27d" opacity=".05"/>
+    </pattern>
+  </defs>
+  <!-- The carriage -->
+  <rect width="1200" height="660" fill="url(#wall)"/>
+  <rect width="1200" height="565" fill="url(#wallpaper)"/>
+  <path d="M0 0H1200L1140 65H58Z" fill="#080f1b"/>
+  <path d="M0 46Q600 77 1200 46" fill="none" stroke="#746343" stroke-width="2"/>
+  <path d="M0 54Q600 85 1200 54" fill="none" stroke="#9e8856" stroke-opacity=".23"/>
+  <rect x="0" y="386" width="1200" height="181" fill="#0d1723"/>
+  <path d="M0 388H1200M0 398H1200M0 557H1200" stroke="#8c794d" stroke-opacity=".5" stroke-width="2"/>
+  <g stroke="#35404a" fill="none">
+    <path d="M28 417H191V542H28ZM211 417H397V542H211ZM738 417H791V542H738ZM1110 417H1175V542H1110"/>
+    <path d="M34 423H185V536H34M217 423H391V536H217" opacity=".4"/>
+  </g>
+  <path d="M0 566H1200V660H0Z" fill="url(#floor)"/>
+  <g stroke="#8a7b59" stroke-opacity=".12">
+    <path d="M0 659L277 566M186 660L395 566M434 660L520 566M700 660L653 566M956 660L791 566M1200 658L925 566"/>
+    <path d="M0 590H1200M0 626H1200"/>
+  </g>
+  <path d="M355 568H1060L1140 659H297Z" fill="#182433" stroke="#6e634e" stroke-opacity=".35"/>
+  <path d="M371 576H1045L1105 650H326Z" fill="none" stroke="#a38a56" stroke-opacity=".25"/>
+  <g opacity=".12" stroke="#b6a679"><path d="M420 587L1010 637M450 580L1040 630M380 610L986 610M365 627L1000 585"/></g>
+  <!-- Window -->
+  <rect x="180" y="119" width="444" height="278" rx="70" fill="#050c15" stroke="#303b44" stroke-width="13"/>
+  <rect x="191" y="130" width="420" height="255" rx="62" fill="url(#glass)" stroke="url(#brass)" stroke-width="3"/>
+  <g clip-path="url(#windowClip)">
+    <rect x="200" y="140" width="403" height="236" fill="url(#glass)"/>
+    <ellipse cx="502" cy="184" rx="29" ry="26" fill="#b6c2c0" opacity=".09" filter="url(#blur)"/>
+    <circle cx="503" cy="181" r="16" fill="#c9d1c8" opacity=".48"/>
+    <path d="M413 166Q471 184 547 163L616 171V184Q550 174 504 190L405 180Z" fill="#132333" opacity=".85"/>
+    <path d="M190 266Q261 253 326 270T466 267T615 266V390H190Z" fill="#0a1a2a"/>
+    <g class="sea-line" fill="none" stroke-linecap="round">
+      <path d="M175 288Q220 277 272 288M314 299L379 298M422 282Q469 276 505 285M545 302L612 298M199 335Q257 326 313 336M346 349L395 347M438 325Q490 317 533 327M558 359L620 351" stroke="#5a7886" stroke-opacity=".5"/>
+      <path d="M197 311L234 307M279 321L327 316M380 280L412 278M465 307L499 304M514 342L554 340" stroke="#a4b6b5" stroke-opacity=".3"/>
+    </g>
+    <path d="M473 222L489 222M468 233L500 233M478 248L511 246M464 257L496 256" stroke="#c9d1be" stroke-opacity=".15"/>
+    <g class="rain" stroke="#b2c3c9" stroke-opacity=".22">
+      <path d="M225 157l-9 43M285 130l-11 54M340 191l-7 34M405 150l-12 57M470 202l-9 37M548 135l-9 47M590 226l-14 66M250 278l-10 46M366 289l-8 40M442 328l-12 51M533 279l-9 45"/>
+    </g>
+    <g class="rain slow" stroke="#b2c3c9" stroke-opacity=".13"><path d="M258 197l-6 35M322 239l-11 63M382 135l-7 45M515 174l-9 57M572 318l-9 47M218 341l-7 42M420 259l-9 45"/></g>
+    <path d="M217 148L279 148L203 370H190ZM286 144L299 144L225 374H212" fill="#c3d0cd" opacity=".035"/>
+  </g>
+  <path d="M401 134V383" stroke="#17232e" stroke-width="8"/>
+  <path d="M403 137V380" stroke="#8e7b51" stroke-opacity=".45"/>
+  <rect x="362" y="379" width="78" height="10" rx="3" fill="url(#brass)"/>
+  <!-- Curtains -->
+  <path d="M166 105Q196 121 219 107L212 194Q192 229 193 288L173 401L146 398Q175 273 166 105" fill="#101b2b"/>
+  <path d="M174 116Q189 171 172 336M194 123Q203 172 188 214" fill="none" stroke="#4c5360" stroke-opacity=".35" stroke-width="3"/>
+  <path d="M604 107Q624 120 646 107Q635 257 654 396L625 401L608 287Q626 201 604 107" fill="#0c1725"/>
+  <path d="M629 120Q615 224 641 379" fill="none" stroke="#4c5360" stroke-opacity=".35" stroke-width="3"/>
+  <path d="M146 106H652" stroke="url(#brass)" stroke-width="5"/>
+  <!-- Coat -->
+  <g id="coatHotspot" class="hotspot" role="button" tabindex="0" aria-label="Search the hanging coat" data-hint="A traveler’s coat. Something brass catches the light in its pocket.">
+    <title>Search the coat pocket</title>
+    <path d="M100 167H155" stroke="url(#brass)" stroke-width="6" stroke-linecap="round"/>
+    <path d="M127 165V184Q126 192 119 192" fill="none" stroke="url(#brass)" stroke-width="5"/>
+    <path class="reactive" d="M111 197L91 208L65 302L85 314L96 282L88 455Q121 466 161 451L151 285L163 316L182 305L155 213L134 196Z" fill="url(#coat)" stroke="#34404c" stroke-width="1.5"/>
+    <path d="M111 197L121 248L134 197L146 221L127 258L112 236L102 218Z" fill="#35404a" opacity=".7"/>
+    <path d="M124 258L128 454M95 285L98 333M148 282L153 400" fill="none" stroke="#64707a" stroke-opacity=".2"/>
+    <path d="M130 324L156 320L155 345L132 349Z" fill="#111d2a" stroke="#56606a" stroke-opacity=".55"/>
+    <g fill="#68706e"><circle cx="129" cy="279" r="2"/><circle cx="129" cy="307" r="2"/><circle cx="130" cy="373" r="2"/><circle cx="130" cy="407" r="2"/></g>
+    <g id="hiddenKey" transform="translate(145 325) rotate(16)">
+      <circle cy="-4" r="5" fill="none" stroke="#ddc07f" stroke-width="2.5"/>
+      <path d="M0 1V15H5M0 10H4" fill="none" stroke="#ddc07f" stroke-width="2.5"/>
+      <path class="key-glint" d="M-10-5H10M0-15V5" stroke="#f7e4b8" stroke-width="1"/>
+    </g>
+    <rect class="hit-outline" x="64" y="184" width="120" height="285" rx="12"/>
+  </g>
+  <!-- Departure board: the four-digit clue -->
+  <g id="boardHotspot" class="hotspot" role="button" tabindex="0" aria-label="Read departure board: Night Crossing, departure 21:47" data-hint="Departure board · NIGHT CROSSING · 21:47">
+    <title>Departure board — 21:47</title>
+    <path d="M686 93V117M748 93V117" stroke="#7c6c49" stroke-width="2"/>
+    <rect x="655" y="111" width="124" height="139" rx="3" fill="#080f17" stroke="#88744c" stroke-width="2"/>
+    <rect x="661" y="117" width="112" height="127" rx="1" fill="none" stroke="#88744c" stroke-opacity=".4"/>
+    <text x="717" y="137" text-anchor="middle" fill="#b5a16f" font-family="Arial,sans-serif" font-size="9" letter-spacing="2">DEPARTURE</text>
+    <path d="M672 148H762" stroke="#6f6246"/>
+    <text x="717" y="169" text-anchor="middle" fill="#a3acae" font-family="Georgia,serif" font-size="11">NIGHT CROSSING</text>
+    <text x="717" y="208" text-anchor="middle" fill="#ead2a0" font-family="Georgia,serif" font-size="33" letter-spacing="2">21:47</text>
+    <text x="717" y="231" text-anchor="middle" fill="#75838c" font-family="Arial,sans-serif" font-size="8" letter-spacing="2">PLATFORM  VII</text>
+    <rect class="hit-outline" x="651" y="107" width="132" height="147" rx="5"/>
+  </g>
+  <!-- Lamp -->
+  <ellipse class="lamp-glow" cx="714" cy="306" rx="170" ry="175" fill="url(#light)" pointer-events="none"/>
+  <path d="M743 289H764V326H741" fill="none" stroke="url(#brass)" stroke-width="5"/>
+  <path d="M713 275V302M697 307H732M710 334H721" stroke="url(#brass)" stroke-width="3"/>
+  <path d="M699 281H729L738 314H689Z" fill="#c1a66c" opacity=".65" stroke="#bda269"/>
+  <path d="M700 283L695 308M708 283L706 311M720 283L725 311" stroke="#f2d29a" opacity=".25"/>
+  <ellipse cx="714" cy="315" rx="23" ry="4" fill="#e6ce96" opacity=".7"/>
+  <!-- Table and cup -->
+  <ellipse cx="346" cy="562" rx="137" ry="14" fill="#030911" opacity=".6"/>
+  <path d="M260 438L247 559H260L283 438M423 438L436 559H449L442 438" fill="#111a24" stroke="#34404a"/>
+  <path d="M228 416H470L480 434H221Z" fill="url(#wood)" stroke="#6e6246"/>
+  <path d="M221 434H480V444H223Z" fill="#0d1824"/>
+  <ellipse cx="313" cy="412" rx="30" ry="6" fill="#777e7b" opacity=".4"/>
+  <path d="M298 388H327L324 411Q314 417 302 411Z" fill="#8a9898" opacity=".7" stroke="#b4b7a5"/>
+  <path d="M327 392Q345 388 339 401Q335 406 326 402" fill="none" stroke="#9aa6a3" stroke-width="3"/>
+  <path d="M369 411L414 405L435 412L388 420Z" fill="#6d6959" opacity=".5"/>
+  <!-- Locked cabinet -->
+  <g id="cabinetHotspot" class="hotspot" role="button" tabindex="0" aria-label="Examine the locked brass cabinet" data-hint="A small cabinet, secured with a brass keyhole.">
+    <title>The brass-locked cabinet</title>
+    <ellipse cx="600" cy="585" rx="124" ry="13" fill="#030911" opacity=".7"/>
+    <path d="M479 441H718V574H479Z" fill="url(#wood)" stroke="#65706d" stroke-width="1.5"/>
+    <path d="M468 426H727L733 444H465Z" fill="#29333b" stroke="#8f7a51"/>
+    <path d="M485 574V590H500L504 574M691 574L695 590H710V574" fill="#111b25" stroke="#626351"/>
+    <rect x="491" y="455" width="215" height="106" fill="#070f18" stroke="#776749"/>
+    <g id="cabinetClosed" class="reactive">
+      <rect x="494" y="458" width="209" height="99" fill="url(#wood)" stroke="#46505a"/>
+      <rect x="505" y="468" width="187" height="79" fill="none" stroke="#7a735d" stroke-opacity=".4"/>
+      <path d="M509 479H688M509 537H688" stroke="#8f8b76" stroke-opacity=".09"/>
+      <path d="M595 491Q603 485 610 491V522H595Z" fill="url(#brass)"/>
+      <circle cx="602.5" cy="501" r="3.5" fill="#0a121d"/>
+      <path d="M602 503L600 511H605L604 503" fill="#0a121d"/>
+    </g>
+    <g id="cabinetOpen" hidden>
+      <path d="M494 458L466 470V575L494 557Z" fill="#1c2933" stroke="#8a7953"/>
+      <path d="M478 479V556" stroke="#a18a58" opacity=".5"/>
+      <path d="M507 549H693" stroke="#534b38" stroke-width="3"/>
+      <g transform="translate(526 468) rotate(-5)">
+        <rect width="143" height="78" fill="#cab98d"/>
+        <text x="71" y="18" text-anchor="middle" fill="#333b3c" font-size="8" font-family="Arial,sans-serif" letter-spacing="1">THE DOOR REMEMBERS</text>
+        <text x="71" y="35" text-anchor="middle" fill="#293538" font-size="11">the departure time.</text>
+        <path d="M20 45H122" stroke="#6e6b52" stroke-width=".5"/>
+        <text x="71" y="61" text-anchor="middle" fill="#394443" font-size="9" letter-spacing="1">HH : MM → HHMM</text>
+      </g>
+    </g>
+    <rect class="hit-outline" x="464" y="424" width="270" height="169" rx="5"/>
+  </g>
+  <!-- Door -->
+  <path d="M803 64H1101V586H803Z" fill="#060d16" stroke="#5d5949" stroke-width="3"/>
+  <path d="M816 79H1087V574H816Z" fill="url(#doorwood)" stroke="#7d6d4b" stroke-width="2"/>
+  <path d="M826 89H1077V564H826Z" fill="none" stroke="#53606a" stroke-opacity=".5"/>
+  <rect x="862" y="110" width="178" height="48" rx="2" fill="#0c1520" stroke="#756648"/>
+  <text x="951" y="132" fill="#b4a274" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" letter-spacing="3">SEA CROSSING</text>
+  <text x="951" y="148" fill="#6f7f89" text-anchor="middle" font-family="Arial,sans-serif" font-size="8" letter-spacing="2">PRESSURE-SEALED CABIN</text>
+  <rect x="845" y="177" width="211" height="80" rx="33" fill="#060e18" stroke="#88754d" stroke-width="3"/>
+  <rect x="855" y="187" width="191" height="60" rx="26" fill="#142533"/>
+  <path d="M862 225Q940 196 1038 220" stroke="#a1b0ac" stroke-opacity=".07" stroke-width="8" fill="none"/>
+  <path d="M848 193L1053 232M850 216L1044 189" stroke="#050d17" stroke-width="5"/>
+  <g fill="url(#brass)"><rect x="801" y="160" width="22" height="35" rx="3"/><rect x="801" y="442" width="22" height="35" rx="3"/></g>
+  <!-- Code lock hotspot -->
+  <g id="codeHotspot" class="hotspot" role="button" tabindex="0" aria-label="Examine the four-digit door lock" data-hint="A four-digit combination lock guards the door’s service hatch.">
+    <title>Four-digit door lock</title>
+    <rect x="938" y="278" width="113" height="75" rx="5" fill="#101a25" stroke="url(#brass)" stroke-width="2"/>
+    <circle id="codeLight" cx="951" cy="290" r="3" fill="#7a554b"/>
+    <text x="992" y="294" text-anchor="middle" fill="#978a68" font-family="Arial,sans-serif" font-size="7" letter-spacing="1.5">COMBINATION</text>
+    <g fill="#060d16" stroke="#5a5647"><rect x="948" y="304" width="21" height="28"/><rect x="971" y="304" width="21" height="28"/><rect x="994" y="304" width="21" height="28"/><rect x="1017" y="304" width="21" height="28"/></g>
+    <text id="sceneDigits" x="993" y="324" text-anchor="middle" fill="#bbaa80" font-family="Georgia,serif" font-size="18" letter-spacing="14">0000</text>
+    <path d="M954 343H1035" stroke="#756445" stroke-width="3"/>
+    <rect class="hit-outline" x="933" y="273" width="123" height="85" rx="7"/>
+  </g>
+  <!-- Pressure hatch -->
+  <g id="valveHotspot" class="hotspot" role="button" tabindex="0" aria-label="Examine the pressure valve hatch" data-hint="A pressure hatch. Its cover is held shut by the combination lock.">
+    <title>The pressure valve hatch</title>
+    <rect x="852" y="373" width="194" height="155" rx="5" fill="#0a131e" stroke="#776748" stroke-width="2"/>
+    <g id="hatchClosed">
+      <rect x="859" y="380" width="180" height="141" rx="3" fill="url(#doorwood)" stroke="#414c54"/>
+      <path d="M882 406H1018M882 416H1018M882 426H1018" stroke="#070e17" stroke-width="5"/>
+      <text x="949" y="470" text-anchor="middle" fill="#8c866d" font-family="Arial,sans-serif" font-size="9" letter-spacing="2">PRESSURE CONTROL</text>
+      <text x="949" y="490" text-anchor="middle" fill="#63737c" font-family="Arial,sans-serif" font-size="8" letter-spacing="1">RELEASE COVER FIRST</text>
+      <g fill="#8e7b50"><circle cx="869" cy="390" r="2"/><circle cx="1029" cy="390" r="2"/><circle cx="869" cy="511" r="2"/><circle cx="1029" cy="511" r="2"/></g>
+    </g>
+    <g id="hatchOpen" hidden>
+      <path d="M868 385H1030V514H868Z" fill="#050d16"/>
+      <circle cx="950" cy="449" r="54" fill="#1b2934" stroke="#a28b5b" stroke-width="3"/>
+      <circle cx="950" cy="449" r="39" fill="none" stroke="#6e7b7f" stroke-width="8"/>
+      <circle cx="950" cy="449" r="23" fill="none" stroke="#a18c5b" stroke-width="7"/>
+      <path d="M950 395V426M916 414L931 430M983 482L966 466" stroke="#d4b978" stroke-width="4"/>
+      <circle cx="950" cy="449" r="9" fill="url(#brass)"/>
+      <path d="M950 384L945 391H955Z" fill="#e5cb8b"/>
+      <text x="950" y="512" text-anchor="middle" fill="#cbb47a" font-size="7" font-family="Arial,sans-serif" letter-spacing="1">ALIGN GOLD SEAMS TO ▲</text>
+    </g>
+    <rect class="hit-outline" x="847" y="368" width="204" height="166" rx="7"/>
+  </g>
+  <rect x="1048" y="345" width="15" height="76" rx="5" fill="url(#brass)"/>
+  <rect x="1052" y="351" width="7" height="62" rx="3" fill="#544a35"/>
+  <rect x="809" y="576" width="287" height="9" fill="#776747"/>
+  <!-- Luggage rack, corners, ink texture -->
+  <path d="M21 96H138M27 100V127H139" fill="none" stroke="#665b42" stroke-width="4"/>
+  <g stroke="#6e644c" stroke-width="2"><path d="M38 97V124M58 97V124M78 97V124M98 97V124M118 97V124"/></g>
+  <path d="M1133 106V534M1140 106V534" stroke="#52606b" stroke-opacity=".35"/>
+  <rect width="1200" height="660" fill="url(#vignette)" pointer-events="none"/>
+  <rect width="1200" height="660" filter="url(#grain)" opacity=".045" style="mix-blend-mode:screen;pointer-events:none"/>
+  <text x="34" y="613" fill="#8d8d79" font-size="8" font-family="Arial,sans-serif" letter-spacing="3" opacity=".65">THE MIDNIGHT LINE · CARRIAGE VII</text>
+  </svg>
+
+  <div class="hint" id="hint">Explore the cabin. Hover or focus to look closer.</div>
+
+  <div class="scrim" id="scrim" hidden>
+    <section class="panel" id="notePanel" role="dialog" aria-modal="true" aria-labelledby="noteTitle" hidden>
+      <button class="close" aria-label="Close note" data-close>×</button>
+      <div class="eyebrow">Inventory · cabinet note</div>
+      <h2 id="noteTitle">A conductor’s reminder</h2>
+      <div class="note-paper">
+        <div class="note-title">FOR THE NIGHT ATTENDANT</div>
+        <p>The door remembers<br>the departure time.</p>
+        <div style="font-size:23px;letter-spacing:2px;margin-top:15px">HH : MM → HHMM</div>
+        <small>READ THE DEPARTURE BOARD.<br>LEAVE THE COLON BEHIND.</small>
+      </div>
+      <p>A penciled instruction below reads:<br>“After the numbers, align the three gold seams to the upper triangle.”</p>
+      <button class="action" data-close>Return to the cabin</button>
+    </section>
+
+    <section class="panel" id="codePanel" role="dialog" aria-modal="true" aria-labelledby="codeTitle" hidden>
+      <button class="close" aria-label="Close combination lock" data-close>×</button>
+      <div class="eyebrow">Lock II · the remembered hour</div>
+      <h2 id="codeTitle">Four quiet clicks</h2>
+      <p>The cabinet has released the dial mechanism.<br>Set the four digits, then try the latch.</p>
+      <div class="dials" id="dials" aria-label="Four digit combination">
+        <div class="dial"><button data-dial="0" data-dir="1" aria-label="Increase first digit">▴</button><output id="digit0" aria-label="First digit">0</output><button data-dial="0" data-dir="-1" aria-label="Decrease first digit">▾</button></div>
+        <div class="dial"><button data-dial="1" data-dir="1" aria-label="Increase second digit">▴</button><output id="digit1" aria-label="Second digit">0</output><button data-dial="1" data-dir="-1" aria-label="Decrease second digit">▾</button></div>
+        <div class="dial"><button data-dial="2" data-dir="1" aria-label="Increase third digit">▴</button><output id="digit2" aria-label="Third digit">0</output><button data-dial="2" data-dir="-1" aria-label="Decrease third digit">▾</button></div>
+        <div class="dial"><button data-dial="3" data-dir="1" aria-label="Increase fourth digit">▴</button><output id="digit3" aria-label="Fourth digit">0</output><button data-dial="3" data-dir="-1" aria-label="Decrease fourth digit">▾</button></div>
+      </div>
+      <button class="action" id="tryCode">Try the latch</button>
+      <div class="feedback" id="codeFeedback" aria-live="polite">The departure board is still visible in the cabin.</div>
+    </section>
+
+    <section class="panel valve-panel" id="valvePanel" role="dialog" aria-modal="true" aria-labelledby="valveTitle" hidden>
+      <button class="close" aria-label="Close pressure control" data-close>×</button>
+      <div class="eyebrow">Lock III · the final breath</div>
+      <h2 id="valveTitle">Equalize the pressure</h2>
+      <p>Rotate each ring. Align all three gold seams<br>with the fixed triangle at the top.</p>
+      <svg class="wheel" viewBox="0 0 280 280" aria-label="Three rotating pressure valve rings">
+        <defs>
+          <radialGradient id="wheelMetal"><stop stop-color="#31404a"/><stop offset="1" stop-color="#17222d"/></radialGradient>
+        </defs>
+        <circle cx="140" cy="145" r="121" fill="#080f18" stroke="#756647" stroke-width="2"/>
+        <g stroke="#786b50" opacity=".6">
+          <path d="M140 28V34M140 256V262M23 145H29M251 145H257M57 62L62 67M218 223L223 228M57 228L62 223M218 67L223 62"/>
+        </g>
+        <g id="ring0" class="ring" tabindex="0" role="button" aria-label="Rotate outer ring clockwise">
+          <circle class="ring-edge" cx="140" cy="145" r="98" fill="none" stroke="#6c6a57" stroke-width="25"/>
+          <circle cx="140" cy="145" r="98" fill="none" stroke="url(#wheelMetal)" stroke-width="22"/>
+          <circle cx="140" cy="145" r="98" fill="none" stroke="#929080" stroke-width=".8" stroke-dasharray="1 12" opacity=".35"/>
+          <g class="rotor" id="rotor0" style="transform:rotate(135deg);transform-origin:140px 145px">
+            <path class="channel" d="M140 35V59" stroke="#c7a963" stroke-width="9"/>
+            <path d="M137 38V56" stroke="#f2d796" stroke-width="1.5"/>
+          </g>
+          <circle cx="140" cy="145" r="98" fill="none" stroke="transparent" stroke-width="28"/>
+        </g>
+        <g id="ring1" class="ring" tabindex="0" role="button" aria-label="Rotate middle ring clockwise">
+          <circle class="ring-edge" cx="140" cy="145" r="68" fill="none" stroke="#6c6a57" stroke-width="25"/>
+          <circle cx="140" cy="145" r="68" fill="none" stroke="url(#wheelMetal)" stroke-width="22"/>
+          <circle cx="140" cy="145" r="68" fill="none" stroke="#929080" stroke-width=".8" stroke-dasharray="1 10" opacity=".35"/>
+          <g class="rotor" id="rotor1" style="transform:rotate(225deg);transform-origin:140px 145px">
+            <path class="channel" d="M140 65V89" stroke="#c7a963" stroke-width="9"/>
+            <path d="M137 68V86" stroke="#f2d796" stroke-width="1.5"/>
+          </g>
+          <circle cx="140" cy="145" r="68" fill="none" stroke="transparent" stroke-width="28"/>
+        </g>
+        <g id="ring2" class="ring" tabindex="0" role="button" aria-label="Rotate inner ring clockwise">
+          <circle class="ring-edge" cx="140" cy="145" r="38" fill="none" stroke="#6c6a57" stroke-width="25"/>
+          <circle cx="140" cy="145" r="38" fill="none" stroke="url(#wheelMetal)" stroke-width="22"/>
+          <circle cx="140" cy="145" r="38" fill="none" stroke="#929080" stroke-width=".8" stroke-dasharray="1 8" opacity=".35"/>
+          <g class="rotor" id="rotor2" style="transform:rotate(90deg);transform-origin:140px 145px">
+            <path class="channel" d="M140 95V119" stroke="#c7a963" stroke-width="9"/>
+            <path d="M137 98V116" stroke="#f2d796" stroke-width="1.5"/>
+          </g>
+          <circle cx="140" cy="145" r="38" fill="none" stroke="transparent" stroke-width="28"/>
+        </g>
+        <circle cx="140" cy="145" r="18" fill="#18242f" stroke="#a38b58" stroke-width="2"/>
+        <circle cx="140" cy="145" r="8" fill="#b49c69"/>
+        <path d="M136 145H144" stroke="#3d3b31" stroke-width="2"/>
+        <path class="ring-target" d="M140 13L133 25H147Z" fill="#f1d599"/>
+        <text x="140" y="277" text-anchor="middle" fill="#9ba4a4" font-family="Arial,sans-serif" font-size="8" letter-spacing="2">GOLD TO THE TRIANGLE</text>
+      </svg>
+      <div class="ring-controls">
+        <button class="ring-button" data-ring="0">Outer ↻</button>
+        <button class="ring-button" data-ring="1">Middle ↻</button>
+        <button class="ring-button" data-ring="2">Inner ↻</button>
+      </div>
+      <div class="feedback" id="valveFeedback" aria-live="polite">0 / 3 channels aligned</div>
+      <div class="wheel-help">Click a ring or its button to turn it one notch.<br>The pressure bolt releases automatically when aligned.</div>
+    </section>
+  </div>
+
+  <section class="win" id="win" role="dialog" aria-modal="true" aria-labelledby="winTitle" hidden>
+    <div class="win-content">
+      <svg class="win-emblem" viewBox="0 0 100 84" aria-hidden="true">
+        <path d="M16 73H84M28 67V10H72V67M33 65V16H66V65" fill="none" stroke="#d5b778" stroke-width="1.5"/>
+        <path d="M38 65V21L62 15V67Z" fill="#d5b778" opacity=".25"/>
+        <path d="M13 78L28 67M87 78L72 67M47 76L48 67M59 76L56 67" stroke="#d5b778" opacity=".5"/>
+        <circle cx="56" cy="43" r="2" fill="#efdbab"/>
+        <path d="M4 40H19M81 40H96M50 0V6" stroke="#d5b778" opacity=".6"/>
+      </svg>
+      <div class="eyebrow">The midnight line · passage granted</div>
+      <h2 id="winTitle">The cabin exhales.</h2>
+      <p>The final bolt slides away. Beyond the door, a warm corridor sways above the black sea.<br>You step out, leaving the ink-dark cabin behind.</p>
+      <div class="label">Your time aboard</div>
+      <div class="final-time" id="finalTime">00:00</div>
+      <div class="eyebrow" style="font-size:9px;letter-spacing:2px">Three locks opened. One crossing survived.</div>
+      <button class="action" id="restart">Take the midnight train again</button>
+    </div>
+  </section>
+</div>
+</main>
+
+<footer>
+  <section aria-label="Inventory">
+    <div class="label">Your belongings <span style="color:#627583;letter-spacing:1px">/ select an item to use it</span></div>
+    <div class="inventory" id="inventory"><span class="empty-inventory">Only a ticket, and the feeling you should leave.</span></div>
+  </section>
+  <section class="journal" aria-label="Message log">
+    <div class="label">Cabin journal</div>
+    <div class="log" id="log" role="log" aria-live="polite" aria-relevant="additions"></div>
+  </section>
+</footer>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+let state, started, stoppedAt = null, winTimeout = null, lastFocus = null;
+let soundEnabled = false, audio = null;
+const defaultHint = 'Explore the cabin. Hover or focus to look closer.';
+const panels = ['notePanel','codePanel','valvePanel'];
+
+function elapsed() {
+  return Math.floor(((stoppedAt === null ? performance.now() : stoppedAt) - started) / 1000);
+}
+function formatTime(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  return String(minutes).padStart(2,'0') + ':' + String(seconds % 60).padStart(2,'0');
+}
+function updateTimer() { $('timer').textContent = formatTime(elapsed()); }
+function log(message) {
+  const line = document.createElement('p');
+  const time = document.createElement('time');
+  time.textContent = formatTime(elapsed());
+  line.append(time, document.createTextNode(message));
+  $('log').prepend(line);
+  while ($('log').children.length > 30) $('log').lastElementChild.remove();
+  $('log').scrollTop = 0;
+}
+function tone(freq = 320, duration = .08, type = 'sine', volume = .045) {
+  if (!soundEnabled) return;
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    const osc = audio.createOscillator(), gain = audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audio.currentTime);
+    gain.gain.setValueAtTime(volume, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + duration);
+    osc.connect(gain); gain.connect(audio.destination);
+    osc.start(); osc.stop(audio.currentTime + duration);
+  } catch (_) {}
+}
+function chime() {
+  tone(392,.35);
+  setTimeout(() => tone(523,.4),110);
+  setTimeout(() => tone(659,.5),230);
+}
+function showHint(text, lit = false) {
+  $('hint').textContent = text;
+  $('hint').classList.toggle('lit',lit);
+}
+function restoreHint() {
+  showHint(state.selected === 'key' ? 'Brass key selected · click the cabinet to use it.' : defaultHint, state.selected === 'key');
+}
+function updateProgress() {
+  const progress = state.won ? 3 : state.codeSolved ? 2 : state.cabinetOpen ? 1 : 0;
+  for (let i=0;i<3;i++) {
+    const step = $('step'+i);
+    step.classList.toggle('done',i<progress);
+    step.classList.toggle('active',i===progress);
+    step.querySelector('i').textContent = i<progress ? '✓' : i+1;
+  }
+}
+const keyIcon = '<svg viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-35 20 20)" fill="none" stroke="#d8bb7b" stroke-width="3"><circle cx="20" cy="11" r="7"/><path d="M20 18V35H28M20 29H26"/></g></svg>';
+const noteIcon = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 4L33 7L30 36L5 32Z" fill="#c5b488" stroke="#e1cfa2"/><path d="M12 13L27 15M11 19L26 21M10 25L23 27" stroke="#5d645b" stroke-width="1.5"/></svg>';
+
+function renderInventory() {
+  const box = $('inventory');
+  box.replaceChildren();
+  if (!state.keyFound) {
+    const text = document.createElement('span');
+    text.className = 'empty-inventory';
+    text.textContent = 'Only a ticket, and the feeling you should leave.';
+    box.append(text);
+    return;
+  }
+  const key = document.createElement('button');
+  key.className = 'item' + (state.selected === 'key' ? ' selected' : '') + (state.cabinetOpen ? ' used' : '');
+  key.innerHTML = keyIcon + '<span><span class="name">Brass key</span><small>' + (state.cabinetOpen ? 'USED · CABINET' : state.selected === 'key' ? 'SELECTED · CLICK TO DESELECT' : 'CLICK TO SELECT') + '</small></span>';
+  key.setAttribute('aria-label',state.cabinetOpen ? 'Brass key, used on cabinet' : 'Select brass key');
+  key.setAttribute('aria-pressed',String(state.selected === 'key'));
+  key.disabled = state.cabinetOpen;
+  key.addEventListener('click',() => {
+    state.selected = state.selected === 'key' ? null : 'key';
+    tone(370);
+    renderInventory();
+    restoreHint();
+    if (state.selected) log('Brass key selected. Click the cabinet to try it.');
+  });
+  box.append(key);
+  if (state.cabinetOpen) {
+    const note = document.createElement('button');
+    note.className = 'item';
+    note.innerHTML = noteIcon + '<span><span class="name">Cabinet note</span><small>CLICK TO READ</small></span>';
+    note.addEventListener('click',() => openPanel('notePanel'));
+    box.append(note);
+  }
+}
+function openPanel(id) {
+  if (state.won) return;
+  lastFocus = document.activeElement;
+  panels.forEach(p => $(p).hidden = p !== id);
+  $('scrim').hidden = false;
+  document.querySelectorAll('.hotspot').forEach(el => el.setAttribute('tabindex','-1'));
+  $(id).querySelector('button').focus();
+  tone(230,.07);
+}
+function closePanel(restore = true) {
+  $('scrim').hidden = true;
+  panels.forEach(p => $(p).hidden = true);
+  document.querySelectorAll('.hotspot').forEach(el => el.setAttribute('tabindex','0'));
+  if (restore && lastFocus && document.contains(lastFocus)) lastFocus.focus();
+  restoreHint();
+}
+function findKey() {
+  if (state.keyFound) {
+    log('The coat is empty now. Sea salt lingers in the wool.');
+    return;
+  }
+  state.keyFound = true;
+  $('hiddenKey').hidden = true;
+  $('coatHotspot').dataset.hint = 'An empty coat pocket. You already took the brass key.';
+  renderInventory();
+  log('A brass key slips out of the coat pocket. Select it in your belongings, then use it on the cabinet.');
+  chime();
+}
+function cabinet() {
+  if (state.cabinetOpen) { openPanel('notePanel'); return; }
+  if (state.selected !== 'key') {
+    tone(110,.1,'triangle');
+    log(state.keyFound ? 'The cabinet is locked. Select the brass key in your belongings first.' : 'A tiny brass keyhole. Perhaps the traveler left the key nearby.');
+    return;
+  }
+  state.cabinetOpen = true;
+  state.selected = null;
+  $('cabinetClosed').hidden = true;
+  $('cabinetOpen').hidden = false;
+  $('cabinetHotspot').dataset.hint = 'The open cabinet holds the conductor’s note. Click to read it again.';
+  $('codeLight').setAttribute('fill','#cdb276');
+  $('codeHotspot').dataset.hint = 'The four-digit dials are free now. Click to set the combination.';
+  renderInventory();
+  updateProgress();
+  log('The key turns. A small linkage releases the door’s dials. Inside the cabinet: a conductor’s note.');
+  chime();
+  openPanel('notePanel');
+}
+function doorLock() {
+  if (state.codeSolved) {
+    log('The combination latch is open. The pressure valve is the final lock.');
+    openPanel('valvePanel');
+  } else if (!state.cabinetOpen) {
+    tone(100,.1,'triangle');
+    log('The number wheels will not turn. A linkage runs from this lock toward the brass-locked cabinet.');
+  } else {
+    openPanel('codePanel');
+  }
+}
+function pressure() {
+  if (!state.codeSolved) {
+    tone(120,.1,'triangle');
+    log('The pressure wheel is behind this cover. Open the four-digit combination lock first.');
+    return;
+  }
+  openPanel('valvePanel');
+}
+function renderDials() {
+  state.digits.forEach((digit,i) => $('digit'+i).textContent = digit);
+  $('sceneDigits').textContent = state.digits.join('');
+}
+function tryCode() {
+  if (state.codeSolved || !state.cabinetOpen) return;
+  if (state.digits.join('') !== '2147') {
+    $('codeFeedback').textContent = 'The latch holds. Remember: departure time, without the colon.';
+    const panel = $('codePanel');
+    panel.classList.remove('shake');
+    void panel.offsetWidth;
+    panel.classList.add('shake');
+    tone(95,.22,'triangle');
+    log('The combination does not catch. The board shows a time; the note explains how to use it.');
+    return;
+  }
+  state.codeSolved = true;
+  $('codeLight').setAttribute('fill','#bdd5aa');
+  $('hatchClosed').hidden = true;
+  $('hatchOpen').hidden = false;
+  $('valveHotspot').dataset.hint = 'The cover is open. Three rotating gold seams must point toward the upper triangle.';
+  $('codeHotspot').dataset.hint = 'Combination accepted. Only the pressure valve remains.';
+  $('codeFeedback').textContent = 'The service hatch is open.';
+  updateProgress();
+  closePanel();
+  chime();
+  log('21:47. The combination catches, and the hatch opens. Align all three valve seams with the upper triangle.');
+}
+function renderRings() {
+  let aligned = 0;
+  state.rings.forEach((turns,i) => {
+    const isAligned = turns % 8 === 0;
+    if (isAligned) aligned++;
+    $('rotor'+i).style.transform = 'rotate(' + turns*45 + 'deg)';
+    $('ring'+i).classList.toggle('aligned',isAligned);
+    $('ring'+i).setAttribute('aria-label','Rotate '+['outer','middle','inner'][i]+' ring clockwise. '+(isAligned?'Aligned.':'Not aligned.'));
+  });
+  $('valveFeedback').textContent = aligned + ' / 3 channels aligned';
+  return aligned;
+}
+function rotateRing(i) {
+  if (!state.codeSolved || state.won) return;
+  state.rings[i]++;
+  tone(180+i*70,.085,'triangle');
+  if (renderRings() === 3) {
+    state.won = true;
+    stoppedAt = performance.now();
+    updateTimer();
+    updateProgress();
+    $('valveFeedback').textContent = 'Pressure equalized. Releasing the final bolt…';
+    log('Three gold seams meet the upper mark. The pressure falls; the final bolt slides free.');
+    chime();
+    winTimeout = setTimeout(() => {
+      closePanel(false);
+      $('finalTime').textContent = formatTime(elapsed());
+      $('win').hidden = false;
+      $('restart').focus();
+    },900);
+  }
+}
+function activate(el,fn) {
+  el.addEventListener('click',() => { if (!state.won) fn(); });
+  el.addEventListener('keydown',e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (!state.won) fn();
+    }
+  });
+}
+activate($('coatHotspot'),findKey);
+activate($('cabinetHotspot'),cabinet);
+activate($('codeHotspot'),doorLock);
+activate($('valveHotspot'),pressure);
+activate($('boardHotspot'),() => log('The departure board reads: NIGHT CROSSING — 21:47. A time printed in pale gold.'));
+document.querySelectorAll('.hotspot').forEach(el => {
+  el.addEventListener('mouseenter',() => showHint(el.dataset.hint,true));
+  el.addEventListener('mouseleave',restoreHint);
+  el.addEventListener('focus',() => showHint(el.dataset.hint,true));
+  el.addEventListener('blur',restoreHint);
+});
+document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click',() => closePanel()));
+$('scrim').addEventListener('click',e => { if (e.target === $('scrim')) closePanel(); });
+document.querySelectorAll('[data-dial]').forEach(button => button.addEventListener('click',() => {
+  if (state.codeSolved) return;
+  const i = Number(button.dataset.dial);
+  state.digits[i] = (state.digits[i] + Number(button.dataset.dir) + 10) % 10;
+  renderDials();
+  $('codeFeedback').textContent = 'Set the departure time, without the colon.';
+  tone(290 + state.digits[i]*17,.045,'triangle');
+}));
+$('tryCode').addEventListener('click',tryCode);
+for (let i=0;i<3;i++) activate($('ring'+i),() => rotateRing(i));
+document.querySelectorAll('[data-ring]').forEach(button => button.addEventListener('click',() => rotateRing(Number(button.dataset.ring))));
+$('sound').addEventListener('click',() => {
+  soundEnabled = !soundEnabled;
+  $('sound').setAttribute('aria-pressed',String(soundEnabled));
+  $('sound').setAttribute('aria-label',soundEnabled ? 'Disable sound' : 'Enable sound');
+  $('sound').title = soundEnabled ? 'Sound on' : 'Sound off';
+  $('sound').style.background = soundEnabled ? '#d5b77822' : 'none';
+  if (soundEnabled) tone(440,.15);
+});
+document.addEventListener('keydown',e => {
+  const activeDialog = !$('win').hidden ? $('win') : !$('scrim').hidden ? panels.map(p => $(p)).find(p => !p.hidden) : null;
+  if (e.key === 'Escape' && !$('scrim').hidden) {
+    e.preventDefault();
+    closePanel();
+    return;
+  }
+  if (e.key === 'Tab' && activeDialog) {
+    const focusable = [...activeDialog.querySelectorAll('button:not(:disabled),[tabindex="0"]')].filter(el => el.getClientRects().length);
+    const first = focusable[0], last = focusable[focusable.length-1];
+    if (e.shiftKey && (document.activeElement === first || !activeDialog.contains(document.activeElement))) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && (document.activeElement === last || !activeDialog.contains(document.activeElement))) {
+      e.preventDefault(); first.focus();
+    }
+  }
+});
+function reset() {
+  clearTimeout(winTimeout);
+  state = {keyFound:false,cabinetOpen:false,selected:null,codeSolved:false,digits:[0,0,0,0],rings:[3,5,2],won:false};
+  started = performance.now();
+  stoppedAt = null;
+  $('win').hidden = true;
+  closePanel(false);
+  $('hiddenKey').hidden = false;
+  $('cabinetClosed').hidden = false;
+  $('cabinetOpen').hidden = true;
+  $('hatchClosed').hidden = false;
+  $('hatchOpen').hidden = true;
+  $('codeLight').setAttribute('fill','#7a554b');
+  $('coatHotspot').dataset.hint = 'A traveler’s coat. Something brass catches the light in its pocket.';
+  $('cabinetHotspot').dataset.hint = 'A small cabinet, secured with a brass keyhole.';
+  $('codeHotspot').dataset.hint = 'A four-digit combination lock guards the door’s service hatch.';
+  $('valveHotspot').dataset.hint = 'A pressure hatch. Its cover is held shut by the combination lock.';
+  $('codeFeedback').textContent = 'The departure board is still visible in the cabin.';
+  $('log').replaceChildren();
+  renderInventory();
+  renderDials();
+  renderRings();
+  updateProgress();
+  updateTimer();
+  restoreHint();
+  log('The door has locked behind you. Three mechanisms stand between you and the corridor. Look for a key first.');
+}
+$('restart').addEventListener('click',() => { reset(); $('coatHotspot').focus(); });
+reset();
+setInterval(updateTimer,250);
+})();
+</script>
+</body>
+</html>
